@@ -31,7 +31,7 @@ If a feature is not implemented by a module, it does not exist.
 
 ```sh
 npm install -g @wawjs/cli
-````
+```
 
 ---
 
@@ -63,33 +63,51 @@ On startup, waw reads config from (merged, later wins):
 
 Then it discovers modules:
 
-* **Local modules**: directories under `/<project>/<config.server>`
+- **Local modules**: directories under `/<project>/<config.server>`
 
-  * If `config.server` is not set and a `server/` folder exists, it uses `"server"`.
-* **Global modules**: declared in `config.modules` and fetched into the globally installed waw package under `waw/server/<name>`.
+    - If `config.server` is not set and a `server/` folder exists, it uses `"server"`.
 
-Global module fetch behavior:
+- **Global modules**: declared in `config.modules` as `{ <moduleName>: <source> }` and installed from npm.
 
-* `config.modules` is interpreted as a map of `{ <moduleName>: <orgKey> }`.
-* Supported `orgKey` values are:
+Name every module with an exact version, so each deploy of a commit runs the same code:
 
-  * `waw` → `https://github.com/WebArtWork/waw-{NAME}.git`
-  * `itkp` → `git@github.com:IT-Kamianets/waw-{NAME}.git`
-* If a required global module directory is missing, waw performs a **destructive force sync** of that repo into `waw/server/<name>`.
+```json
+{
+	"modules": {
+		"core": "26.0.3",
+		"sem": "26.0.2"
+	}
+}
+```
+
+Sources:
+
+| Source                  | Installs                                                                                                            |
+| ----------------------- | ------------------------------------------------------------------------------------------------------------------- |
+| `"26.0.3"`              | `@wawjs/waw-<name>` at exactly that version (recommended)                                                           |
+| `"@scope/pkg@1.2.3"`    | that npm package at exactly that version                                                                            |
+| `"npm"`, `"@scope/pkg"` | the latest version at first install, then kept; waw warns that it is not pinned                                     |
+| `"waw"`, `"itkp"`       | a git clone of `WebArtWork/waw-<name>` or `IT-Kamianets/waw-<name>` into `waw/server/<name>`; deprecated, waw warns |
+
+- Ranges (`^`, `~`, `*`, `latest`) are refused: waw stops with an error.
+- npm modules are installed per module in `<project>/node_modules/.waw/<name>`. When `config.json` names another
+  version than the installed one, waw installs the named version on the next start.
+- The generic modules are published from [waw-packages](https://github.com/WebArtWork/waw-packages).
 
 Fallback behavior:
 
-* If no modules are found at all, waw force-syncs and loads a global module named **`core`** from the `waw` org pattern.
+- If no modules are found at all, waw force-syncs and loads a global module named **`core`** from the `waw` org pattern.
 
 Project-type auto modules:
 
-* If the project contains one of these marker files:
+- If the project contains one of these marker files:
 
-  * `angular.json` → loads global module `angular`
-  * `react.json` → loads global module `react`
-  * `vue.json` → loads global module `vue`
-  * `wjst.json` → loads global module `wjst`
-* Each is fetched from the `waw` org pattern if missing.
+    - `angular.json` → loads global module `angular`
+    - `react.json` → loads global module `react`
+    - `vue.json` → loads global module `vue`
+    - `wjst.json` → loads global module `wjst`
+
+- Each is fetched from the `waw` org pattern if missing.
 
 > Note: In this repository, the loader contains only these mechanics. Any application/framework behavior must be implemented by modules.
 
@@ -101,16 +119,16 @@ Each module is a folder containing `module.json`.
 
 Supported fields used by this loader include:
 
-* `dependencies`: an object of npm dependencies to install into the module directory
-* `before` / `after`: ordering constraints (string or array; supports `"*"`)
-* `priority`: numeric priority used only when ordering constraints form a cycle
+- `dependencies`: an object of npm dependencies to install into the module directory
+- `before` / `after`: ordering constraints (string or array; supports `"*"`)
+- `priority`: numeric priority used only when ordering constraints form a cycle
 
 The loader normalizes and augments module metadata at load time:
 
-* `m.__root` / `m.rootPath`: absolute path to the module folder
-* `m.__name`: directory name (module name)
-* `m.__global`: boolean whether module is global
-* `m.files`: snapshot list of files under the module directory (excluding `node_modules` and `.git`)
+- `m.__root` / `m.rootPath`: absolute path to the module folder
+- `m.__name`: directory name (module name)
+- `m.__global`: boolean whether module is global
+- `m.files`: snapshot list of files under the module directory (excluding `node_modules` and `.git`)
 
 ---
 
@@ -120,26 +138,27 @@ Modules may declare npm dependencies inside `module.json`:
 
 ```json
 {
-  "dependencies": {
-    "express": "^4.19.0"
-  }
+	"dependencies": {
+		"express": "^4.19.0"
+	}
 }
 ```
 
 Behavior:
 
-* Dependencies are installed **synchronously** during module loading.
-* Installation is performed into `<moduleRoot>/node_modules`.
-* waw installs all declared deps in a single `npm i` call using:
+- Dependencies are installed **synchronously** during module loading.
+- Installation is performed into `<moduleRoot>/node_modules`.
+- waw installs all declared deps in a single `npm i` call using:
 
-  * `--no-save --no-package-lock --no-audit --no-fund --loglevel=error`
-  * `--legacy-peer-deps`
-* The loader checks installed versions with a small semver matcher supporting:
+    - `--no-save --no-package-lock --no-audit --no-fund --loglevel=error`
+    - `--legacy-peer-deps`
 
-  * exact `x.y.z`
-  * `^x.y.z`, `~x.y.z`
-  * `>=x.y.z`
-  * `*` / `latest`
+- The loader checks installed versions with a small semver matcher supporting:
+
+    - exact `x.y.z`
+    - `^x.y.z`, `~x.y.z`
+    - `>=x.y.z`
+    - `*` / `latest`
 
 No `package.json` is created inside modules by the loader.
 
@@ -159,10 +178,10 @@ Modules may define ordering rules in `module.json`:
 
 Rules:
 
-* `before` / `after` accept a string or an array
-* `"*"` means “all modules except those explicitly constrained in the opposite direction”
-* Ordering is a **stable topological sort** based on discovery order
-* If constraints produce a cycle, waw falls back to sorting by `priority` (descending)
+- `before` / `after` accept a string or an array
+- `"*"` means “all modules except those explicitly constrained in the opposite direction”
+- Ordering is a **stable topological sort** based on discovery order
+- If constraints produce a cycle, waw falls back to sorting by `priority` (descending)
 
 ---
 
@@ -175,8 +194,8 @@ Example:
 ```js
 // cli.js
 module.exports.love = function (waw) {
-  console.log("waw loves you :)");
-  process.exit(0);
+	console.log('waw loves you :)');
+	process.exit(0);
 };
 ```
 
@@ -188,21 +207,22 @@ waw love
 
 Dispatch rules:
 
-* waw reads the raw command from `process.argv[2]`.
-* CLI files are scanned **from the last module to the first** (later modules override earlier ones).
-* Only files with base name **`cli.js`** are considered (not `*.cli.js`).
-* Matching is attempted in this order:
+- waw reads the raw command from `process.argv[2]`.
+- CLI files are scanned **from the last module to the first** (later modules override earlier ones).
+- Only files with base name **`cli.js`** are considered (not `*.cli.js`).
+- Matching is attempted in this order:
 
-  1. exact key match with raw command (`ex[cmdRaw]`)
-  2. exact key match with lowercased command (`ex[cmd]`)
-  3. case-insensitive scan of exported keys
-* `cli.js` may export:
+    1. exact key match with raw command (`ex[cmdRaw]`)
+    2. exact key match with lowercased command (`ex[cmd]`)
+    3. case-insensitive scan of exported keys
 
-  * an object of command functions, and/or
-  * a function `(cmdRaw, waw) => boolean|void`
+- `cli.js` may export:
 
-    * If it returns `false`, it is treated as “not handled” and waw continues scanning.
-    * Any other return value (or no return) is treated as handled.
+    - an object of command functions, and/or
+    - a function `(cmdRaw, waw) => boolean|void`
+
+        - If it returns `false`, it is treated as “not handled” and waw continues scanning.
+        - Any other return value (or no return) is treated as handled.
 
 When a command is executed, the command receives a context object (see below) and the process is expected to exit if appropriate.
 
@@ -214,22 +234,23 @@ If no CLI command is handled, waw starts the runtime using **nodemon**.
 
 Nodemon runs `util.runtime.js` and watches:
 
-* Project:
+- Project:
 
-  * `<project>/server`
-  * `<project>/angular.json`
-  * `<project>/react.json`
-  * `<project>/vue.json`
-  * `<project>/config.json`
-* Global waw install:
+    - `<project>/server`
+    - `<project>/angular.json`
+    - `<project>/react.json`
+    - `<project>/vue.json`
+    - `<project>/config.json`
 
-  * `<waw>/server`
-  * `<waw>/config.json`
+- Global waw install:
+
+    - `<waw>/server`
+    - `<waw>/config.json`
 
 When runtime starts, waw sequentially loads each module’s `index.js`:
 
-* If `<moduleRoot>/index.js` exists and exports a function, it is called as `await func(waw)`.
-* Errors are caught and printed; loading proceeds to the next module.
+- If `<moduleRoot>/index.js` exists and exports a function, it is called as `await func(waw)`.
+- Errors are caught and printed; loading proceeds to the next module.
 
 ---
 
@@ -239,59 +260,59 @@ Every CLI command and runtime module receives a shared `waw` object containing:
 
 ### Core properties
 
-* `argv` — CLI args after `waw` (`process.argv.slice(2)`)
-* `projectPath` — current working directory
-* `modulesPath` — resolved modules directory in the project (defaults to `<project>/server`)
-* `wawPath` — directory of the globally installed `waw` package
-* `wawModulesPath` — `<wawPath>/server`
-* `configPath` / `configServerPath` — project config file paths
-* `wawConfigPath` / `wawConfigServerPath` — global config file paths
-* `config` — merged config snapshot (global + project)
-* `projectType` — one of: `angular | react | vue | wjst | waw | ""`
+- `argv` — CLI args after `waw` (`process.argv.slice(2)`)
+- `projectPath` — current working directory
+- `modulesPath` — resolved modules directory in the project (defaults to `<project>/server`)
+- `wawPath` — directory of the globally installed `waw` package
+- `wawModulesPath` — `<wawPath>/server`
+- `configPath` / `configServerPath` — project config file paths
+- `wawConfigPath` / `wawConfigServerPath` — global config file paths
+- `config` — merged config snapshot (global + project)
+- `projectType` — one of: `angular | react | vue | wjst | waw | ""`
 
 ### FS helpers
 
-* `exists(...parts)`
-* `isFile(...parts)`
-* `isDir(...parts)`
-* `ensureDir(...parts)`
-* `rm(...parts)`
-* `readText(path, fallback?)`
-* `writeText(path, data)`
-* `readJson(path, fallback?)`
-* `writeJson(path, obj, pretty = true)`
-* `readWrite(fromPath, toPath, replaceMap)`
+- `exists(...parts)`
+- `isFile(...parts)`
+- `isDir(...parts)`
+- `ensureDir(...parts)`
+- `rm(...parts)`
+- `readText(path, fallback?)`
+- `writeText(path, data)`
+- `readJson(path, fallback?)`
+- `writeJson(path, obj, pretty = true)`
+- `readWrite(fromPath, toPath, replaceMap)`
 
 ### Utilities
 
-* `terminal` — interactive CLI helper (ask/confirm/choose + spinner)
-* `git` — git workflows utility (init, attach, forceSync, publish, etc.)
+- `terminal` — interactive CLI helper (ask/confirm/choose + spinner)
+- `git` — git workflows utility (init, attach, forceSync, publish, etc.)
 
 ### Events
 
-* `emit(event, ...args)`
-* `on(event, fn)`
-* `once(event, fn)`
-* `off(event, fn)`
+- `emit(event, ...args)`
+- `on(event, fn)`
+- `once(event, fn)`
+- `off(event, fn)`
 
 ### Extra fields injected by the loader
 
 When running CLI commands, waw injects these additional fields:
 
-* `modules` — ordered list of loaded modules
-* `module` — current module object
-* `module_root` — current module root path
-* `module_config` — current module config object (`module.json` content + loader metadata)
+- `modules` — ordered list of loaded modules
+- `module` — current module object
+- `module_root` — current module root path
+- `module_config` — current module config object (`module.json` content + loader metadata)
 
 ---
 
 ## What waw is not
 
-* Not a backend framework
-* Not tied to Express/MongoDB/etc.
-* Not a generator by default
-* Not async-heavy
-* Not opinionated
+- Not a backend framework
+- Not tied to Express/MongoDB/etc.
+- Not a generator by default
+- Not async-heavy
+- Not opinionated
 
 Those belong in modules.
 
@@ -301,10 +322,10 @@ Those belong in modules.
 
 Contributions are welcome:
 
-* Improve the loader (keep it small)
-* Improve documentation
-* Create modules
-* Report bugs
+- Improve the loader (keep it small)
+- Improve documentation
+- Create modules
+- Report bugs
 
 See `CONTRIBUTING.md`.
 

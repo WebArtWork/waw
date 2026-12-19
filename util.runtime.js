@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 
-const fs = require("node:fs");
-const path = require("node:path");
+const fs = require('node:fs');
+const path = require('node:path');
 const modules = require('./util.modules');
 const waw = require('./util.waw');
 waw.modules = modules;
@@ -10,7 +10,7 @@ waw.modules = modules;
 	for (const m of modules) {
 		if (!m || !m.__root) continue;
 
-		const index = path.join(m.__root, "index.js");
+		const index = path.join(m.__root, 'index.js');
 
 		if (!fs.existsSync(index)) continue;
 

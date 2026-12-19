@@ -1,24 +1,11 @@
 # Contributing to waw
 
-Thank you for your interest in contributing to waw! We welcome all contributions, whether it's fixing bugs, improving documentation, creating new modules, or enhancing existing ones.
+1. Branch from `master`: `feat/<topic>`, `fix/<topic>`, `docs/<topic>` or `chore/<topic>`.
+2. `npm ci`, make the change, then `npm run verify` (lint, formatting, tests).
+3. Add a changeset when the published CLI changes: `npx changeset`, `patch` for a fix and `minor` for a feature,
+   with one or two sentences for the developers of API projects.
+4. Push and open a pull request. CI must pass; a developer reviews and merges.
 
-## How to Contribute
-
-### 1. Reporting Issues
-
--   If you find a bug or have a feature request, please open an issue in the repository.
--   Provide clear and detailed information about the problem or suggestion.
-
-### 2. Submitting Pull Requests
-
--   Fork the repository and create a new branch for your contribution.
--   Follow the existing code style and structure.
--   Make sure your changes do not break existing functionality.
--   Submit a pull request with a clear description of the changes.
-
-### 3. Code of Conduct
-
--   Be respectful and constructive in discussions.
--   Ensure your contributions align with the project's goals.
-
-We appreciate your contributions and look forward to building waw together!
+Report bugs and feature requests as issues. Modules (core, sem and the others) live in
+[waw-packages](https://github.com/WebArtWork/waw-packages). Rules for this repository are in
+[AGENTS.md](AGENTS.md).

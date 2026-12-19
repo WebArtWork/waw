@@ -1,0 +1,81 @@
+name: CI
+
+on:
+  push:
+    branches:
+      - master
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  NODE_VERSION: 24
+
+jobs:
+  changeset:
+    name: Changeset
+    # A pull request that changes a published file needs a changeset: its text becomes the changelog entry.
+    # The release pull request of Changesets consumes them, so it is skipped.
+    if: github.event_name == 'pull_request' && !startsWith(github.head_ref, 'changeset-release/')
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+      - name: Check for a changeset
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          changed="$(git diff --name-only "$BASE_SHA"...HEAD)"
+          shipped="$(echo "$changed" | grep -E '^(index\.js|util\.[a-z]+\.js|package\.json|README\.md|AI_INSTRUCTIONS\.md|LICENSE)$' || true)"
+          changesets="$(git diff --name-only --diff-filter=A "$BASE_SHA"...HEAD -- '.changeset/*.md' | grep -v '^\.changeset/README\.md$' || true)"
+
+          if [ -n "$changesets" ]; then
+            {
+              echo "## Changes in this pull request"
+              for file in $changesets; do
+                echo
+                awk 'n >= 2; /^---$/ { n++ }' "$file"
+              done
+            } >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+
+          if [ -n "$shipped" ]; then
+            echo "::error::This pull request changes the published CLI but has no changeset. Add one with 'npx changeset', or 'npx changeset --empty' if it releases nothing."
+            echo "$shipped"
+            exit 1
+          fi
+
+          echo "No published files changed; no changeset needed."
+
+  verify:
+    name: Lint and test
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Set up Node.js ${{ env.NODE_VERSION }}
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+      - name: Install dependencies
+        run: npm ci
+      - name: Lint
+        run: npm run lint
+      - name: Formatting
+        run: npm run format:check
+      - name: Test
+        run: npm test
+      - name: Audit production dependencies
+        run: npm audit --omit=dev --audit-level=high
+      - name: Check what a release would publish
+        run: npm pack --dry-run

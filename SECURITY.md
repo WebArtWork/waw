@@ -22,11 +22,11 @@ We release security updates for the latest major version of waw. Users are encou
 
 To ensure the security of your waw-based projects, follow these best practices:
 
--   **Keep dependencies updated** – Run `npm update` regularly.
--   **Use environment variables** – Store sensitive information like API keys in environment variables.
--   **Validate user input** – Prevent security vulnerabilities like SQL injection and XSS attacks.
--   **Limit permissions** – Grant only the necessary access rights to files and services.
--   **Monitor logs** – Regularly check logs for suspicious activity.
+- **Keep dependencies updated** – Run `npm update` regularly.
+- **Use environment variables** – Store sensitive information like API keys in environment variables.
+- **Validate user input** – Prevent security vulnerabilities like SQL injection and XSS attacks.
+- **Limit permissions** – Grant only the necessary access rights to files and services.
+- **Monitor logs** – Regularly check logs for suspicious activity.
 
 If you discover a security vulnerability in waw, please:
 
@@ -39,6 +39,6 @@ If you discover a security vulnerability in waw, please:
 
 For any security-related concerns, please contact the maintainers using one of the following methods:
 
--   **Email:** [ceo@webart.work](mailto:ceo@webart.work)
--   **Phone:** +380971862487
--   **GitHub Issues:** [https://github.com/WebArtWork/waw/issues](https://github.com/WebArtWork/waw/issues)
+- **Email:** [ceo@webart.work](mailto:ceo@webart.work)
+- **Phone:** +380971862487
+- **GitHub Issues:** [https://github.com/WebArtWork/waw/issues](https://github.com/WebArtWork/waw/issues)
