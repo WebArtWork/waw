@@ -14,9 +14,12 @@ const [checkout, baseRef = 'origin/master'] = process.argv.slice(2);
 if (!checkout) throw new Error('usage: dependabot-changeset.mjs <checkout> [base-ref]');
 
 const git = (...args) => execFileSync('git', ['-C', checkout, ...args], { encoding: 'utf8' });
+// Compare with the point the branch started from, not the base branch now: updates merged into the base
+// branch after the branch was created are not part of this pull request.
+const mergeBase = git('merge-base', 'HEAD', baseRef).trim();
 const readBase = file => {
 	try {
-		return JSON.parse(git('show', `${baseRef}:${file}`));
+		return JSON.parse(git('show', `${mergeBase}:${file}`));
 	} catch {
 		return {};
 	}
