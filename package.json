@@ -1,6 +1,6 @@
 {
 	"name": "@wawjs/cli",
-	"version": "26.1.2",
+	"version": "26.2.0",
 	"description": "waw CLI: loads a project's modules and runs their commands or the server. API ITKP.",
 	"license": "MIT",
 	"repository": {
