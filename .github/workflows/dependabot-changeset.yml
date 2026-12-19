@@ -1,0 +1,58 @@
+name: Dependabot changeset
+
+# Dependabot pull requests that change what a package depends on need a changeset, like any other change to a
+# published package. This adds it to the pull request branch. pull_request_target runs with the base branch's
+# workflow and script; the pull request is only read (JSON files), never executed.
+on:
+  pull_request_target:
+    types: [opened, reopened, synchronize]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: dependabot-changeset-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  changeset:
+    name: Add changeset
+    if: >-
+      github.event.pull_request.user.login == 'dependabot[bot]' &&
+      github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout the base branch (workflow and script)
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          path: base
+          persist-credentials: false
+      - name: Checkout the pull request branch
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          path: pr
+          ref: ${{ github.event.pull_request.head.ref }}
+          fetch-depth: 0
+      - name: Write the changeset
+        id: write
+        env:
+          BASE_REF: origin/${{ github.event.pull_request.base.ref }}
+        run: |
+          file="$(node base/scripts/dependabot-changeset.mjs pr "$BASE_REF")"
+          echo "file=$file" >> "$GITHUB_OUTPUT"
+          if [ -n "$file" ]; then
+            echo "Added \`$file\`." >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "No published dependency changed; no changeset needed." >> "$GITHUB_STEP_SUMMARY"
+          fi
+      - name: Commit and push
+        if: steps.write.outputs.file != ''
+        working-directory: pr
+        env:
+          FILE: ${{ steps.write.outputs.file }}
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -- "$FILE"
+          git commit -m "chore: changeset for the dependency update"
+          git push origin HEAD

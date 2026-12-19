@@ -32,6 +32,8 @@ starts the runtime under nodemon. Framework behavior lives in modules, never her
   formatting, tests, the audit and the package contents. Codex reviews; a developer merges; agents never merge.
 - The Release workflow then opens "chore(release): publish"; merging it publishes `@wawjs/cli` with npm trusted
   publishing and creates the tag and GitHub release. Agents never publish or tag by hand.
+- Dependabot opens weekly npm and monthly GitHub Actions pull requests. The Dependabot changeset workflow
+  commits a `patch` changeset when `dependencies` change; a dev dependency or Actions update releases nothing.
 
 ## Commands
 

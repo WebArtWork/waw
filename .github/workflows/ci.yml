@@ -32,6 +32,7 @@ jobs:
       - name: Check for a changeset
         env:
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          PR_AUTHOR: ${{ github.event.pull_request.user.login }}
         run: |
           changed="$(git diff --name-only "$BASE_SHA"...HEAD)"
           shipped="$(echo "$changed" | grep -E '^(index\.js|util\.[a-z]+\.js|package\.json|README\.md|AI_INSTRUCTIONS\.md|LICENSE)$' || true)"
@@ -45,6 +46,11 @@ jobs:
                 awk 'n >= 2; /^---$/ { n++ }' "$file"
               done
             } >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+
+          if [ -n "$shipped" ] && [ "$PR_AUTHOR" = "dependabot[bot]" ]; then
+            echo "Dependabot pull request: the Dependabot changeset workflow adds the changeset when a published dependency changes." >> "$GITHUB_STEP_SUMMARY"
             exit 0
           fi
 
