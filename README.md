@@ -66,16 +66,32 @@ Then it discovers modules:
 * **Local modules**: directories under `/<project>/<config.server>`
 
   * If `config.server` is not set and a `server/` folder exists, it uses `"server"`.
-* **Global modules**: declared in `config.modules` and fetched into the globally installed waw package under `waw/server/<name>`.
+* **Global modules**: declared in `config.modules` as `{ <moduleName>: <source> }` and installed from npm.
 
-Global module fetch behavior:
+Name every module with an exact version, so each deploy of a commit runs the same code:
 
-* `config.modules` is interpreted as a map of `{ <moduleName>: <orgKey> }`.
-* Supported `orgKey` values are:
+```json
+{
+	"modules": {
+		"core": "26.0.3",
+		"sem": "26.0.2"
+	}
+}
+```
 
-  * `waw` → `https://github.com/WebArtWork/waw-{NAME}.git`
-  * `itkp` → `git@github.com:IT-Kamianets/waw-{NAME}.git`
-* If a required global module directory is missing, waw performs a **destructive force sync** of that repo into `waw/server/<name>`.
+Sources:
+
+| Source | Installs |
+| --- | --- |
+| `"26.0.3"` | `@wawjs/waw-<name>` at exactly that version (recommended) |
+| `"@scope/pkg@1.2.3"` | that npm package at exactly that version |
+| `"npm"`, `"@scope/pkg"` | the latest version at first install, then kept; waw warns that it is not pinned |
+| `"waw"`, `"itkp"` | a git clone of `WebArtWork/waw-<name>` or `IT-Kamianets/waw-<name>` into `waw/server/<name>`; deprecated, waw warns |
+
+* Ranges (`^`, `~`, `*`, `latest`) are refused: waw stops with an error.
+* npm modules are installed per module in `<project>/node_modules/.waw/<name>`. When `config.json` names another
+  version than the installed one, waw installs the named version on the next start.
+* The generic modules are published from [waw-packages](https://github.com/WebArtWork/waw-packages).
 
 Fallback behavior:
 

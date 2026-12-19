@@ -3,6 +3,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 const { execSync } = require("node:child_process");
 const git = require("./util.git");
+const { resolveSource, gitOrgs } = require("./util.source");
 
 // global waw root (where this CLI package is installed)
 const wawRoot = __dirname;
@@ -223,16 +224,23 @@ const ensureGlobalModuleExists = (name, repo, branch = "master") => {
 // leaving core deleted before its index.js ran, hence `waw.wait is not a
 // function`.) The dot-prefixed dir lives alongside npm's own .bin / .cache and
 // is left untouched by npm reconciliation at the project root.
-const ensureNpmModuleIsolated = (name, pkgName, installRoot) => {
+// With an exact version the installed copy is replaced when config.json asks for another one, so a
+// deploy runs the version its config names. Without a version the first install is kept.
+const ensureNpmModuleIsolated = (name, pkgName, installRoot, version = "") => {
 	const home = path.join(installRoot, "node_modules", ".waw", name);
 	const dir = path.join(home, "node_modules", pkgName);
-	if (fs.existsSync(dir) && fs.lstatSync(dir).isDirectory()) return dir;
+	if (fs.existsSync(dir) && fs.lstatSync(dir).isDirectory()) {
+		const installed = j(path.join(dir, "package.json")).version || "";
+		if (!version || installed === version) return dir;
+		console.log(`Updating waw module ${orange(pkgName)} from ${installed || "unknown"} to ${orange(version)}`);
+	}
 
 	fs.mkdirSync(home, { recursive: true });
-	console.log(`Installing waw module ${orange(pkgName)} at ${orange(path.basename(installRoot))}`);
+	const spec = version ? `${pkgName}@${version}` : pkgName;
+	console.log(`Installing waw module ${orange(spec)} at ${orange(path.basename(installRoot))}`);
 	const cmd =
 		`npm i --prefix ${JSON.stringify(home)} ` +
-		`--no-save --no-package-lock --no-fund --no-audit --loglevel=error ${pkgName}`;
+		`--no-save --no-package-lock --no-fund --no-audit --loglevel=error ${JSON.stringify(spec)}`;
 	execSync(cmd, { cwd: home, stdio: "inherit" });
 	return dir;
 };
@@ -242,21 +250,20 @@ const processModules = (modulesConfig, installRoot, collected) => {
 	if (!modulesConfig || typeof modulesConfig !== 'object') return;
 
 	for (const name in modulesConfig) {
-		const value = modulesConfig[name];
+		const source = resolveSource(name, modulesConfig[name]);
+		if (source.warning) console.warn(`${orange("waw warning")}: ${source.warning}`);
 		let dir;
 
-		if (orgMocks[value]) {
-			// git-based org — always cloned into wawRoot/server/ (unchanged)
-			dir = ensureGlobalModuleExists(name, orgMocks[value].replace('{NAME}', name));
+		if (source.type === "git") {
+			// git-based org: cloned into wawRoot/server/ (deprecated, kept for existing projects)
+			dir = ensureGlobalModuleExists(name, source.repo);
 		} else {
-			// "npm" = shorthand for @wawjs/waw-{name}, anything else = literal package name
-			const pkgName = value === 'npm' ? `@wawjs/waw-${name}` : value;
-			dir = ensureNpmModuleIsolated(name, pkgName, installRoot);
+			dir = ensureNpmModuleIsolated(name, source.pkg, installRoot, source.version);
 		}
 
 		if (!dir || !fs.existsSync(dir) || !fs.lstatSync(dir).isDirectory()) continue;
 
-		const m = load(dir, name, !!orgMocks[value]);
+		const m = load(dir, name, source.type === "git");
 		if (!m) continue;
 
 		collected.push(m);
@@ -289,10 +296,7 @@ if (fs.existsSync(localRoot)) {
 
 
 // required global modules (your config.modules object map)
-const orgMocks = {
-	waw: 'https://github.com/WebArtWork/waw-{NAME}.git',
-	itkp: 'git@github.com:IT-Kamianets/waw-{NAME}.git'
-};
+const orgMocks = gitOrgs;
 config.modules ||= {};
 processModules(config.modules, cwd, modules);
 
