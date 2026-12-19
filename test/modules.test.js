@@ -7,7 +7,7 @@ const { execFileSync } = require('node:child_process');
 
 const modulesFile = path.join(__dirname, '..', 'util.modules.js');
 
-const project = (modules) => {
+const project = modules => {
 	const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'waw-test-'));
 	fs.writeFileSync(path.join(dir, 'config.json'), JSON.stringify({}));
 	for (const [name, meta] of Object.entries(modules)) {
@@ -17,11 +17,14 @@ const project = (modules) => {
 	return dir;
 };
 
-const order = (dir) =>
+const order = dir =>
 	JSON.parse(
 		execFileSync(
 			process.execPath,
-			['-e', `console.log(JSON.stringify(require(${JSON.stringify(modulesFile)}).map(m => m.__name)))`],
+			[
+				'-e',
+				`console.log(JSON.stringify(require(${JSON.stringify(modulesFile)}).map(m => m.__name)))`,
+			],
 			{ cwd: dir, encoding: 'utf8' },
 		),
 	);

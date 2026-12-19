@@ -6,18 +6,18 @@ The waw community is dedicated to providing a welcoming, inclusive, and respectf
 
 ## 2. Expected Behavior
 
--   Be respectful and considerate of others.
--   Communicate openly and constructively.
--   Be welcoming to newcomers and supportive of all contributors.
--   Give and accept constructive feedback gracefully.
--   Respect differences in technical opinions and experiences.
+- Be respectful and considerate of others.
+- Communicate openly and constructively.
+- Be welcoming to newcomers and supportive of all contributors.
+- Give and accept constructive feedback gracefully.
+- Respect differences in technical opinions and experiences.
 
 ## 3. Unacceptable Behavior
 
--   Harassment, discrimination, or offensive language.
--   Personal attacks, insults, or disruptive behavior.
--   Posting or spreading inappropriate, violent, or illegal content.
--   Any form of trolling, spamming, or other disruptive conduct.
+- Harassment, discrimination, or offensive language.
+- Personal attacks, insults, or disruptive behavior.
+- Posting or spreading inappropriate, violent, or illegal content.
+- Any form of trolling, spamming, or other disruptive conduct.
 
 ## 4. Reporting Violations
 
