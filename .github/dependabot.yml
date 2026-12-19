@@ -1,15 +1,23 @@
 version: 2
 updates:
+  # One pull request a week for every npm update, and one a month for GitHub Actions.
+  # The Dependabot changeset workflow adds the changeset when the CLI's dependencies change.
   - package-ecosystem: npm
     directory: /
     schedule:
       interval: weekly
       day: monday
+    # Keep exact versions: package.json pins stay pins.
     versioning-strategy: increase
     groups:
-      dev-tools:
-        dependency-type: development
+      npm:
+        patterns:
+          - '*'
   - package-ecosystem: github-actions
     directory: /
     schedule:
       interval: monthly
+    groups:
+      github-actions:
+        patterns:
+          - '*'
