@@ -1,8 +1,16 @@
 {
 	"name": "@wawjs/cli",
 	"version": "26.1.2",
+	"description": "waw CLI: loads a project's modules and runs their commands or the server. API ITKP.",
 	"license": "MIT",
-	"repository": "WebArtWork/waw",
+	"repository": {
+		"type": "git",
+		"url": "git+https://github.com/WebArtWork/waw.git"
+	},
+	"homepage": "https://api.itkamianets.com/packages/waw",
+	"bugs": {
+		"url": "https://github.com/WebArtWork/waw/issues"
+	},
 	"author": {
 		"name": "Honchar Denys",
 		"email": "crackeraki@gmail.com",
@@ -15,8 +23,36 @@
 	"bin": {
 		"waw": "index.js"
 	},
+	"files": [
+		"*.js",
+		"!eslint.config.js",
+		"README.md",
+		"AI_INSTRUCTIONS.md",
+		"LICENSE"
+	],
+	"publishConfig": {
+		"access": "public"
+	},
+	"scripts": {
+		"lint": "eslint .",
+		"format": "prettier --write .",
+		"format:check": "prettier --check .",
+		"test": "node --test \"test/*.test.js\"",
+		"verify": "npm run lint && npm run format:check && npm test",
+		"changeset": "changeset",
+		"changeset:version": "changeset version && npm install --package-lock-only --ignore-scripts",
+		"release": "changeset publish"
+	},
 	"dependencies": {
 		"nodemon": "3.1.11"
+	},
+	"devDependencies": {
+		"@changesets/changelog-github": "2.0.1",
+		"@changesets/cli": "3.2.0",
+		"@eslint/js": "10.0.1",
+		"eslint": "10.17.0",
+		"globals": "17.15.0",
+		"prettier": "3.10.3"
 	},
 	"keywords": [
 		"waw",
