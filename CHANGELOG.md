@@ -1,5 +1,11 @@
 # @wawjs/cli
 
+## 26.2.1
+
+### Patch Changes
+
+- [#12](https://github.com/WebArtWork/waw/pull/12) [`6eae393`](https://github.com/WebArtWork/waw/commit/6eae3932ec259dc5ec81441ff1dce39134176fdd) Thanks [@CrackerakiUA](https://github.com/CrackerakiUA)! - Load local modules whose folder is a symlink or Windows junction to a folder elsewhere, such as a package from a waw-packages checkout. Before, waw skipped them, and with no other module found it fell back to cloning the old waw-core repository. Broken links are skipped.
+
 ## 26.2.0
 
 ### Minor Changes
