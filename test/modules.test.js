@@ -55,3 +55,43 @@ test('folders without module.json are skipped', () => {
 		fs.rmSync(dir, { recursive: true, force: true });
 	}
 });
+
+test('a local module folder may be a link to a folder elsewhere', () => {
+	const dir = project({ alpha: { name: 'Alpha' } });
+	const outside = fs.mkdtempSync(path.join(os.tmpdir(), 'waw-linked-'));
+	fs.writeFileSync(path.join(outside, 'module.json'), JSON.stringify({ name: 'Linked' }));
+	fs.writeFileSync(path.join(outside, 'linked.api.js'), 'module.exports = () => {};');
+	// 'junction' needs no admin rights on Windows; other systems ignore the type.
+	fs.symlinkSync(outside, path.join(dir, 'server', 'linked'), 'junction');
+	try {
+		assert.deepEqual(order(dir).sort(), ['alpha', 'linked']);
+		const files = JSON.parse(
+			execFileSync(
+				process.execPath,
+				[
+					'-e',
+					`const m = require(${JSON.stringify(modulesFile)}).find(m => m.__name === 'linked');` +
+						'console.log(JSON.stringify(m.files.map(f => require("path").basename(f)).sort()))',
+				],
+				{ cwd: dir, encoding: 'utf8' },
+			),
+		);
+		assert.deepEqual(files, ['linked.api.js', 'module.json']);
+	} finally {
+		fs.rmSync(path.join(dir, 'server', 'linked'), { recursive: true, force: true });
+		fs.rmSync(dir, { recursive: true, force: true });
+		fs.rmSync(outside, { recursive: true, force: true });
+	}
+});
+
+test('a broken link in the module folder is skipped', () => {
+	const dir = project({ alpha: { name: 'Alpha' } });
+	const gone = fs.mkdtempSync(path.join(os.tmpdir(), 'waw-gone-'));
+	fs.symlinkSync(gone, path.join(dir, 'server', 'gone'), 'junction');
+	fs.rmSync(gone, { recursive: true, force: true });
+	try {
+		assert.deepEqual(order(dir), ['alpha']);
+	} finally {
+		fs.rmSync(dir, { recursive: true, force: true });
+	}
+});

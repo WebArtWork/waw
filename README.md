@@ -66,6 +66,8 @@ Then it discovers modules:
 - **Local modules**: directories under `/<project>/<config.server>`
 
     - If `config.server` is not set and a `server/` folder exists, it uses `"server"`.
+    - A module folder may be a symlink or Windows junction to a folder elsewhere, for example a
+      package from a `waw-packages` checkout while you work on it. Broken links are skipped.
 
 - **Global modules**: declared in `config.modules` as `{ <moduleName>: <source> }` and installed from npm.
 
