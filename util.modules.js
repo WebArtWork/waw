@@ -16,6 +16,16 @@ const j = p => {
 	}
 };
 
+// A folder, or a link (symlink, Windows junction) to one: a module may be linked in from elsewhere.
+// A broken link is not a folder.
+const isDir = p => {
+	try {
+		return fs.statSync(p).isDirectory();
+	} catch {
+		return false;
+	}
+};
+
 const walk = (dir, out = []) => {
 	for (const n of fs.readdirSync(dir)) {
 		if (n === 'node_modules' || n === '.git') continue;
@@ -215,7 +225,7 @@ const orderModules = modules => {
 // ---- ensure global module exists (installs from github if missing) ----
 const ensureGlobalModuleExists = (name, repo, branch = 'master') => {
 	const dir = path.join(wawRoot, 'server', name);
-	if (fs.existsSync(dir) && fs.lstatSync(dir).isDirectory()) return dir;
+	if (isDir(dir)) return dir;
 
 	git.forceSync(dir, { repo, branch, silent: true });
 	return dir;
@@ -235,7 +245,7 @@ const ensureGlobalModuleExists = (name, repo, branch = 'master') => {
 const ensureNpmModuleIsolated = (name, pkgName, installRoot, version = '') => {
 	const home = path.join(installRoot, 'node_modules', '.waw', name);
 	const dir = path.join(home, 'node_modules', pkgName);
-	if (fs.existsSync(dir) && fs.lstatSync(dir).isDirectory()) {
+	if (isDir(dir)) {
 		const installed = j(path.join(dir, 'package.json')).version || '';
 		if (!version || installed === version) return dir;
 		console.log(
@@ -269,7 +279,7 @@ const processModules = (modulesConfig, installRoot, collected) => {
 			dir = ensureNpmModuleIsolated(name, source.pkg, installRoot, source.version);
 		}
 
-		if (!dir || !fs.existsSync(dir) || !fs.lstatSync(dir).isDirectory()) continue;
+		if (!dir || !isDir(dir)) continue;
 
 		const m = load(dir, name, source.type === 'git');
 		if (!m) continue;
@@ -297,7 +307,7 @@ if (fs.existsSync(localRoot)) {
 	for (const n of fs.readdirSync(localRoot)) {
 		if (n === 'node_modules' || n === '.git') continue;
 		const dir = path.join(localRoot, n);
-		if (!fs.existsSync(dir) || !fs.lstatSync(dir).isDirectory()) continue;
+		if (!isDir(dir)) continue;
 		const m = load(dir, n, false);
 		if (m) modules.push(m);
 	}
@@ -311,7 +321,7 @@ processModules(config.modules, cwd, modules);
 if (!modules.length) {
 	const dir = ensureGlobalModuleExists('core', orgMocks['waw'].replace('{NAME}', 'core'));
 
-	if (fs.existsSync(dir) && fs.lstatSync(dir).isDirectory()) {
+	if (isDir(dir)) {
 		const core = load(dir, 'core', true);
 		if (core) modules.push(core);
 	}
@@ -328,7 +338,7 @@ for (const jsonName in projectTypes) {
 	if (fs.existsSync(path.join(cwd, jsonName)) && !modules.find(m => m.name === name)) {
 		const dir = ensureGlobalModuleExists(name, orgMocks['waw'].replace('{NAME}', name));
 
-		if (fs.existsSync(dir) && fs.lstatSync(dir).isDirectory()) {
+		if (isDir(dir)) {
 			const core = load(dir, name, true);
 			if (core) modules.push(core);
 		}
