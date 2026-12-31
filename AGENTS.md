@@ -20,14 +20,14 @@ starts the runtime under nodemon. Framework behavior lives in modules, never her
 ## Rules
 
 - Modules are named with **exact versions** in `config.json` (`"sem": "26.0.2"`). Keep refusing ranges; the
-  `npm` shorthand and the `waw`/`itkp` git sources stay only as deprecated, warned fallbacks until 27.
+  `npm` shorthand and the `waw`/`itkp` git sources stay only as deprecated, warned fallbacks until a later major.
 - Exact versions for every dependency here too (`.npmrc` has `save-exact=true`).
-- No framework code: no Express, MongoDB or routes. Keep the shared `waw` object backward compatible within 26.
+- No framework code: no Express, MongoDB or routes. Keep the shared `waw` object backward compatible within 27.
 - `README.md` (people) and `AI_INSTRUCTIONS.md` (agents; `waw ai` prints it) change with the behavior.
 
 ## Versions and releases
 
-- The major is the waw major, 26, shared with waw-packages. Features `minor`, fixes `patch`.
+- The major is the waw major, 27, shared with waw-packages. Features `minor`, fixes `patch`.
 - Branch from `master`, add a changeset (`npx changeset`), open a pull request. CI checks the changeset, lint,
   formatting, tests, the audit and the package contents. Codex reviews; a developer merges; agents never merge.
 - The Release workflow then opens "chore(release): publish"; merging it publishes `@wawjs/cli` with npm trusted
