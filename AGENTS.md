@@ -12,6 +12,7 @@ starts the runtime under nodemon. Framework behavior lives in modules, never her
 | `index.js`                        | Entry: `waw version`, CLI dispatch, or the runtime under nodemon                   |
 | `util.modules.js`                 | Module discovery, npm and git installs, `before`/`after` ordering                  |
 | `util.source.js`                  | `resolveSource`: what a `config.modules` entry means (exact version, package, git) |
+| `util.install.js`                 | `installIsolated`: one npm module in its own folder, with its `overrides`          |
 | `util.cli.js`                     | Finds and runs a command from the modules' `cli.js` files, last module first       |
 | `util.runtime.js`                 | Loads each module's `index.js` with the shared `waw` object                        |
 | `util.waw.js`                     | The shared `waw` object: paths, merged config, fs helpers, terminal, git, events   |
