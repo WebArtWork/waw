@@ -76,8 +76,8 @@ Name every module with an exact version, so each deploy of a commit runs the sam
 ```json
 {
 	"modules": {
-		"core": "27.0.0",
-		"sem": "27.0.0"
+		"core": "26.0.3",
+		"sem": "26.0.2"
 	}
 }
 ```
@@ -86,7 +86,7 @@ Sources:
 
 | Source                  | Installs                                                                                                            |
 | ----------------------- | ------------------------------------------------------------------------------------------------------------------- |
-| `"27.0.0"`              | `@wawjs/waw-<name>` at exactly that version (recommended)                                                           |
+| `"26.0.3"`              | `@wawjs/waw-<name>` at exactly that version (recommended)                                                           |
 | `"@scope/pkg@1.2.3"`    | that npm package at exactly that version                                                                            |
 | `"npm"`, `"@scope/pkg"` | the latest version at first install, then kept; waw warns that it is not pinned                                     |
 | `"waw"`, `"itkp"`       | a git clone of `WebArtWork/waw-<name>` or `IT-Kamianets/waw-<name>` into `waw/server/<name>`; deprecated, waw warns |
