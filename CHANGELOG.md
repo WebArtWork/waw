@@ -1,5 +1,13 @@
 # @wawjs/cli
 
+## 27.0.0
+
+### Major Changes
+
+- [#16](https://github.com/WebArtWork/waw/pull/16) [`7c82916`](https://github.com/WebArtWork/waw/commit/7c8291687eca1d0cae39d33624596dcc672fc8c6) Thanks [@CrackerakiUA](https://github.com/CrackerakiUA)! - waw 27: the CLI and every waw package move to major 27 together. No commands or config change. Updates nodemon to
+  3.1.15, which clears the moderate advisories of its minimatch dependency. The `npm` shorthand and the `waw`/`itkp`
+  git sources still work with a warning.
+
 ## 26.2.1
 
 ### Patch Changes
