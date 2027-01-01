@@ -1,5 +1,13 @@
 # @wawjs/cli
 
+## 27.1.0
+
+### Minor Changes
+
+- [#18](https://github.com/WebArtWork/waw/pull/18) [`8400f20`](https://github.com/WebArtWork/waw/commit/8400f208566147ded0696a128510e012a1b2ce07) Thanks [@CrackerakiUA](https://github.com/CrackerakiUA)! - A module's npm `overrides` now apply. npm reads overrides only from the folder it installs into, so waw writes
+  the ones an installed module declares in its `package.json` into `node_modules/.waw/<name>/package.json` and
+  installs that version again.
+
 ## 27.0.0
 
 ### Major Changes
