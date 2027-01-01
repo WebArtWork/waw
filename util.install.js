@@ -40,8 +40,14 @@ const installIsolated = ({ home, pkgName, version = '', run, log = () => {} }) =
 	const manifest = path.join(home, 'package.json');
 	const installed = () => readJson(path.join(dir, 'package.json'));
 	const declared = () => {
-		const { overrides = {}, dependencies, optionalDependencies } = installed();
-		return resolveReferences(overrides, { ...dependencies, ...optionalDependencies });
+		const pkg = installed();
+		// Every field npm reads a "$name" reference from; a later one wins, in npm's order.
+		return resolveReferences(pkg.overrides || {}, {
+			...pkg.peerDependencies,
+			...pkg.dependencies,
+			...pkg.optionalDependencies,
+			...pkg.devDependencies,
+		});
 	};
 	const key = overrides => JSON.stringify(overrides || {});
 	const outdated = () => key(declared()) !== key(readJson(manifest).overrides);

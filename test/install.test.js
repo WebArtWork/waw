@@ -148,3 +148,20 @@ test('the version recorded for one package is not asked of another', () => {
 		clean(home);
 	}
 });
+
+test('a "$name" override may name a dev or peer dependency', () => {
+	const { home } = setup({});
+	const run = () =>
+		fakeInstall(home, pkgName, {
+			version: '1.0.0',
+			devDependencies: { ws: '8.23.4' },
+			peerDependencies: { semver: '7.8.6' },
+			overrides: { ws: '$ws', semver: '$semver' },
+		});
+	try {
+		installIsolated({ home, pkgName, version: '1.0.0', run });
+		assert.deepEqual(written(home).overrides, { ws: '8.23.4', semver: '7.8.6' });
+	} finally {
+		clean(home);
+	}
+});
