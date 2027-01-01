@@ -81,3 +81,27 @@ test('a module installed without its overrides gets them on the next start, at t
 		clean(home);
 	}
 });
+
+test('a module without a version keeps the first one when the second install fails', () => {
+	const { home } = setup({});
+	const specs = [];
+	let fail = true;
+	const run = spec => {
+		specs.push(spec);
+		if (fail && specs.length === 2) throw new Error('offline');
+		const dir = path.join(home, 'node_modules', pkgName);
+		fs.mkdirSync(dir, { recursive: true });
+		fs.writeFileSync(
+			path.join(dir, 'package.json'),
+			JSON.stringify({ version: '2.0.0', overrides: { ws: '8.23.4' } }),
+		);
+	};
+	try {
+		assert.throws(() => installIsolated({ home, pkgName, run }), /offline/);
+		fail = false;
+		installIsolated({ home, pkgName, run });
+		assert.equal(specs[2], `${pkgName}@2.0.0`);
+	} finally {
+		clean(home);
+	}
+});

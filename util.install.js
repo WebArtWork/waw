@@ -35,10 +35,12 @@ const installIsolated = ({ home, pkgName, version = '', run, log = () => {} }) =
 	fs.mkdirSync(home, { recursive: true });
 
 	if (missing) {
-		const spec = version ? `${pkgName}@${version}` : pkgName;
+		// A module named without a version stays at the one installed first, also when a rebuild was cut short.
+		const pinned = version || readJson(manifest).waw?.version;
+		const spec = pinned ? `${pkgName}@${pinned}` : pkgName;
 		log(spec, current);
 		// The overrides of the version installed before must not apply to this one.
-		fs.rmSync(manifest, { force: true });
+		if (version) fs.rmSync(manifest, { force: true });
 		run(spec);
 	}
 
@@ -46,7 +48,11 @@ const installIsolated = ({ home, pkgName, version = '', run, log = () => {} }) =
 		const { version: exact, overrides } = installed();
 		fs.writeFileSync(
 			manifest,
-			JSON.stringify({ private: true, overrides: overrides || {} }, null, '\t') + '\n',
+			JSON.stringify(
+				{ private: true, overrides: overrides || {}, waw: { version: exact } },
+				null,
+				'\t',
+			) + '\n',
 		);
 		// npm does not reliably apply overrides to a tree that is already installed.
 		fs.rmSync(path.join(home, 'node_modules'), { recursive: true, force: true });
