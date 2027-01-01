@@ -10,6 +10,21 @@ const readJson = file => {
 	}
 };
 
+// `"$name"` in an override means "the version I depend on". The install folder has no dependencies of its own,
+// so the reference is replaced with the module's own spec.
+const resolveReferences = (overrides, dependencies) =>
+	Object.fromEntries(
+		Object.entries(overrides).map(([name, value]) => {
+			if (value && typeof value === 'object')
+				return [name, resolveReferences(value, dependencies)];
+			if (typeof value !== 'string' || !value.startsWith('$')) return [name, value];
+			const spec = dependencies[value.slice(1)];
+			if (!spec)
+				throw new Error(`override ${name}: "${value}" is not a dependency of the module`);
+			return [name, spec];
+		}),
+	);
+
 // Installs one npm module into its own folder, `home`, and returns the module's folder. `run(spec)` runs
 // `npm i <spec>` there.
 //
@@ -24,8 +39,12 @@ const installIsolated = ({ home, pkgName, version = '', run, log = () => {} }) =
 	const dir = path.join(home, 'node_modules', pkgName);
 	const manifest = path.join(home, 'package.json');
 	const installed = () => readJson(path.join(dir, 'package.json'));
+	const declared = () => {
+		const { overrides = {}, dependencies, optionalDependencies } = installed();
+		return resolveReferences(overrides, { ...dependencies, ...optionalDependencies });
+	};
 	const key = overrides => JSON.stringify(overrides || {});
-	const outdated = () => key(installed().overrides) !== key(readJson(manifest).overrides);
+	const outdated = () => key(declared()) !== key(readJson(manifest).overrides);
 
 	const current = fs.existsSync(dir) ? installed().version || '' : null;
 	const missing = current === null || (!!version && current !== version);
@@ -36,20 +55,22 @@ const installIsolated = ({ home, pkgName, version = '', run, log = () => {} }) =
 
 	if (missing) {
 		// A module named without a version stays at the one installed first, also when a rebuild was cut short.
-		const pinned = version || readJson(manifest).waw?.version;
+		// The folder may hold what was recorded for another package, named here before.
+		const recorded = readJson(manifest).waw;
+		const pinned = version || (recorded?.name === pkgName ? recorded.version : '');
 		const spec = pinned ? `${pkgName}@${pinned}` : pkgName;
 		log(spec, current);
 		// The overrides of the version installed before must not apply to this one.
-		if (version) fs.rmSync(manifest, { force: true });
+		if (version || recorded?.name !== pkgName) fs.rmSync(manifest, { force: true });
 		run(spec);
 	}
 
 	if (outdated()) {
-		const { version: exact, overrides } = installed();
+		const exact = installed().version;
 		fs.writeFileSync(
 			manifest,
 			JSON.stringify(
-				{ private: true, overrides: overrides || {}, waw: { version: exact } },
+				{ private: true, overrides: declared(), waw: { name: pkgName, version: exact } },
 				null,
 				'\t',
 			) + '\n',

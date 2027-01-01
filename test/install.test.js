@@ -105,3 +105,46 @@ test('a module without a version keeps the first one when the second install fai
 		clean(home);
 	}
 });
+
+const fakeInstall = (home, name, manifest) => {
+	const dir = path.join(home, 'node_modules', name);
+	fs.mkdirSync(dir, { recursive: true });
+	fs.writeFileSync(path.join(dir, 'package.json'), JSON.stringify(manifest));
+};
+
+const written = home => JSON.parse(fs.readFileSync(path.join(home, 'package.json'), 'utf8'));
+
+test('a "$name" override is replaced with the dependency the module declares', () => {
+	const { home } = setup({});
+	const run = () =>
+		fakeInstall(home, pkgName, {
+			version: '1.0.0',
+			dependencies: { ws: '8.23.4' },
+			overrides: { pm2: { ws: '$ws' } },
+		});
+	try {
+		installIsolated({ home, pkgName, version: '1.0.0', run });
+		assert.deepEqual(written(home).overrides, { pm2: { ws: '8.23.4' } });
+	} finally {
+		clean(home);
+	}
+});
+
+test('the version recorded for one package is not asked of another', () => {
+	const { home } = setup({});
+	const other = '@acme/waw-other';
+	const specs = [];
+	const runner = (name, version) => spec => {
+		specs.push(spec);
+		fakeInstall(home, name, { version, overrides: { ws: '8.23.4' } });
+	};
+	try {
+		installIsolated({ home, pkgName, run: runner(pkgName, '1.0.0') });
+		specs.length = 0;
+		installIsolated({ home, pkgName: other, run: runner(other, '3.0.0') });
+		assert.equal(specs[0], other);
+		assert.equal(written(home).waw.name, other);
+	} finally {
+		clean(home);
+	}
+});
