@@ -165,3 +165,23 @@ test('a "$name" override may name a dev or peer dependency', () => {
 		clean(home);
 	}
 });
+
+test('a rebuild that stops after writing the module is run again', () => {
+	const { home } = setup({});
+	let calls = 0;
+	const run = () => {
+		calls += 1;
+		fakeInstall(home, pkgName, { version: '1.0.0', overrides: { ws: '8.23.4' } });
+		if (calls === 2) throw new Error('interrupted');
+	};
+	const install = () => installIsolated({ home, pkgName, version: '1.0.0', run });
+	try {
+		assert.throws(install, /interrupted/);
+		install();
+		install();
+		assert.equal(calls, 3);
+		assert.equal(written(home).waw.applied, true);
+	} finally {
+		clean(home);
+	}
+});

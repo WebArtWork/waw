@@ -50,7 +50,11 @@ const installIsolated = ({ home, pkgName, version = '', run, log = () => {} }) =
 		});
 	};
 	const key = overrides => JSON.stringify(overrides || {});
-	const outdated = () => key(declared()) !== key(readJson(manifest).overrides);
+	// Overrides count as applied only after the install that used them has finished.
+	const outdated = () => {
+		const { overrides, waw } = readJson(manifest);
+		return key(declared()) !== key(overrides) || waw?.applied === false;
+	};
 
 	const current = fs.existsSync(dir) ? installed().version || '' : null;
 	const missing = current === null || (!!version && current !== version);
@@ -73,17 +77,21 @@ const installIsolated = ({ home, pkgName, version = '', run, log = () => {} }) =
 
 	if (outdated()) {
 		const exact = installed().version;
-		fs.writeFileSync(
-			manifest,
-			JSON.stringify(
-				{ private: true, overrides: declared(), waw: { name: pkgName, version: exact } },
-				null,
-				'\t',
-			) + '\n',
-		);
+		const overrides = declared();
+		const record = applied =>
+			fs.writeFileSync(
+				manifest,
+				JSON.stringify(
+					{ private: true, overrides, waw: { name: pkgName, version: exact, applied } },
+					null,
+					'\t',
+				) + '\n',
+			);
+		record(false);
 		// npm does not reliably apply overrides to a tree that is already installed.
 		fs.rmSync(path.join(home, 'node_modules'), { recursive: true, force: true });
 		run(`${pkgName}@${exact}`);
+		record(true);
 	}
 
 	return dir;
