@@ -94,6 +94,9 @@ Sources:
 - Ranges (`^`, `~`, `*`, `latest`) are refused: waw stops with an error.
 - npm modules are installed per module in `<project>/node_modules/.waw/<name>`. When `config.json` names another
   version than the installed one, waw installs the named version on the next start.
+- A module may declare npm `overrides` in its `package.json`, for example to pin a safe version of something one
+  of its dependencies holds back. npm reads overrides only from the folder it installs into, so waw writes them
+  to `node_modules/.waw/<name>/package.json` and installs the module again.
 - The generic modules are published from [waw-packages](https://github.com/WebArtWork/waw-packages).
 
 Fallback behavior:

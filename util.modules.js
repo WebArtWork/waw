@@ -3,6 +3,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { execSync } = require('node:child_process');
 const git = require('./util.git');
+const { installIsolated } = require('./util.install');
 const { resolveSource, gitOrgs } = require('./util.source');
 
 // global waw root (where this CLI package is installed)
@@ -244,23 +245,27 @@ const ensureGlobalModuleExists = (name, repo, branch = 'master') => {
 // deploy runs the version its config names. Without a version the first install is kept.
 const ensureNpmModuleIsolated = (name, pkgName, installRoot, version = '') => {
 	const home = path.join(installRoot, 'node_modules', '.waw', name);
-	const dir = path.join(home, 'node_modules', pkgName);
-	if (isDir(dir)) {
-		const installed = j(path.join(dir, 'package.json')).version || '';
-		if (!version || installed === version) return dir;
-		console.log(
-			`Updating waw module ${orange(pkgName)} from ${installed || 'unknown'} to ${orange(version)}`,
-		);
-	}
-
-	fs.mkdirSync(home, { recursive: true });
-	const spec = version ? `${pkgName}@${version}` : pkgName;
-	console.log(`Installing waw module ${orange(spec)} at ${orange(path.basename(installRoot))}`);
-	const cmd =
-		`npm i --prefix ${JSON.stringify(home)} ` +
-		`--no-save --no-package-lock --no-fund --no-audit --loglevel=error ${JSON.stringify(spec)}`;
-	execSync(cmd, { cwd: home, stdio: 'inherit' });
-	return dir;
+	return installIsolated({
+		home,
+		pkgName,
+		version,
+		log: (spec, current) => {
+			if (current !== null) {
+				console.log(
+					`Updating waw module ${orange(pkgName)} from ${current || 'unknown'} to ${orange(version)}`,
+				);
+			}
+			console.log(
+				`Installing waw module ${orange(spec)} at ${orange(path.basename(installRoot))}`,
+			);
+		},
+		run: spec =>
+			execSync(
+				`npm i --prefix ${JSON.stringify(home)} ` +
+					`--no-save --no-package-lock --no-fund --no-audit --loglevel=error ${JSON.stringify(spec)}`,
+				{ cwd: home, stdio: 'inherit' },
+			),
+	});
 };
 
 // ---- process a modules:{} config block, loading and recursing into each entry ----
